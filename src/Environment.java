@@ -5,6 +5,7 @@ class Environment {
     // Information that is independent of the state of the environment should be here.
     private int width;
     private int height;
+    private List<Position> dirtyCells;
     
     public Environment(int width, int height, int nbDirts) {
         this.width = width;
@@ -29,9 +30,9 @@ class Environment {
 
         // Randomly choose locations for dirt (sample without replacement)
         Collections.shuffle(allPositions);
-        List<Position> dirts = new ArrayList<>();
+        this.dirtyCells = new ArrayList<>();
         for (int i = 0; i < nbDirts && i < allPositions.size(); i++) {
-            dirts.add(allPositions.get(i));
+            this.dirtyCells.add(allPositions.get(i));
         }
     }
 
@@ -76,12 +77,20 @@ class Environment {
 
     public double getCost(State state, Action action) {
         // TODO: return correct cost of each action
-        return 1.0;
+        if( action.toString().equals("TURN_OFF") && state.x != 0 || state.y != 0 && !state.dirtyCells.isEmpty()) {
+            return 100.0 + 50.0 * state.dirtyCells.size();
+        } else if (action.toString().equals("TURN_OFF") && (state.x == 0 && state.y == 0 && state.dirtyCells.isEmpty())) {
+            return 1.0 + 50.0 * state.dirtyCells.size();
+        } else if (action.toString().equals("SUCK") && !state.dirtyCells.contains(new Position(state.x, state.y))) {
+            return 5.0;
+        } else return 1.0;
     }
 
     public boolean isGoalState(State state) {
         // TODO: correctly implement the goal test
-        return !state.turnedOn;
+        if (state.x == 0 && state.y == 0 && dirtyCells.isEmpty())
+            return !state.turnedOn;
+        return false;
     }
 
     public static long expectedNumberOfStates(int width, int height, int nbDirts) {
