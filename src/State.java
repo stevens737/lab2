@@ -1,49 +1,44 @@
-import java.util.Collections;
 import java.util.Objects;
 import java.util.Set;
+import java.util.HashSet;
+import java.util.Collections;
 
-class State {
-    // TODO: add other attributes that store necessary information about a state of the environment
-    public int x;
-    public int y;
-    public int dir;
-    public Set<Position> dirtyCells;
+public class State {
+    public final int x;
+    public final int y;
+    public final int dir; // 0=N, 1=E, 2=S, 3=W
     public final boolean turnedOn;
+    public final boolean turnedOff;
+    public final Set<Position> dirtyCells;
 
-    public State(int x, int y, int dir, boolean turnedOn, Set<Position> dirtyCells) {
-        // TODO: add other attributes that store necessary information about a state of the environment
-        this.turnedOn = turnedOn;
+    public State(int x, int y, int dir, boolean turnedOn, boolean turnedOff, Set<Position> dirtyCells) {
         this.x = x;
         this.y = y;
         this.dir = dir;
-        this.dirtyCells = Collections.unmodifiableSet(dirtyCells);
-    }
-
-    @Override
-    public String toString() {
-        // TODO: modify as needed
-        String stringState = String.format("State(x: %ds, y: %d, direction: %d, dirtytCells: [", x,  y, dir);
-        for (Position position : dirtyCells) {
-            stringState = stringState + String.format("(%d, %d), ",position.x, position.y);  
-        }
-        stringState = stringState + String.format("], turnedOn: %d)", turnedOn);
-        return stringState;
-    }
-
-    @Override
-    public int hashCode() {
-        // TODO: modify as needed
-        return Objects.hash(turnedOn,x,y,dir,dirtyCells);
+        this.turnedOn = turnedOn;
+        this.turnedOff = turnedOff;
+        // Store an unmodifiable copy to ensure immutability
+        this.dirtyCells = Collections.unmodifiableSet(new HashSet<>(dirtyCells));
     }
 
     @Override
     public boolean equals(Object o) {
-        // TODO: modify as needed
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         State state = (State) o;
-        return x == state.x && y == state.y && dir == state.dir
-               && Objects.equals(dirtyCells, state.dirtyCells) 
-               && turnedOn == state.turnedOn;
+        return x == state.x && y == state.y && dir == state.dir && 
+               turnedOn == state.turnedOn && turnedOff == state.turnedOff &&
+               Objects.equals(dirtyCells, state.dirtyCells);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(x, y, dir, turnedOn, turnedOff, dirtyCells);
+    }
+
+    @Override
+    public String toString() {
+        return String.format("State(x:%d, y:%d, dir:%d, On:%b, Off:%b, Dirts:%d)", 
+                             x, y, dir, turnedOn, turnedOff, dirtyCells.size());
     }
 }

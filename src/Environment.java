@@ -1,24 +1,17 @@
 import java.util.*;
 
 class Environment {
-    // TODO: add other attributes that store necessary information about the environment
-    // Information that is independent of the state of the environment should be here.
     private final int width;
     private final int height;
     private final Position home;
-    private final Set<Position> dirtyCells;
+    private final Set<Position> initialDirtyCells;
     private final int initDir;
-    
+
     public Environment(int width, int height, int nbDirts) {
         this.width = width;
         this.height = height;
-
-        // TODO: randomly initialize an environment of the given size
-        // That is, the starting position, orientation and position of the dirty cells should be (somewhat) random.
-        // for example as shown here:
-        
-        // Generate all possible positions
         Random rand = new Random();
+
         this.home = new Position(rand.nextInt(width) + 1, rand.nextInt(height) + 1);
         this.initDir = rand.nextInt(4);
 
@@ -28,33 +21,32 @@ class Environment {
                 allPositions.add(new Position(x, y));
             }
         }
-
-        // Randomly choose locations for dirt (sample without replacement)
         Collections.shuffle(allPositions);
-        this.dirtyCells = new HashSet<>();
+        
+        this.initialDirtyCells = new HashSet<>();
         for (int i = 0; i < nbDirts && i < allPositions.size(); i++) {
-            this.dirtyCells.add(allPositions.get(i));
+            this.initialDirtyCells.add(allPositions.get(i));
         }
     }
 
     public State getInitialState() {
-        // TODO: return the initial state of the environment
-        return new State(home.x, home.y, initDir, false, dirtyCells);
+        return new State(home.x, home.y, initDir, false, false, initialDirtyCells);
     }
 
     public List<Action> getLegalActions(State state) {
         List<Action> actions = new ArrayList<>();
-        // TODO: check conditions to avoid useless actions
+        if (state.turnedOff) return actions;
+
         if (!state.turnedOn) {
             actions.add(new Action("TURN_ON"));
         } else {
-            if (true) { // TODO: should be only possible when agent has returned home
+            if (state.x == this.home.x && state.y == this.home.y) {
                 actions.add(new Action("TURN_OFF"));
             }
-            if (state.dirtyCells.contains(new Position(state.x, state.y))) { // TODO: should be only possible if there is dirt in the current position
+            if (state.dirtyCells.contains(new Position(state.x, state.y))) {
                 actions.add(new Action("SUCK"));
             }
-            if (true) { // TODO: should be only possible when next position is inside the grid (avoid bumping in walls)
+            if (canMoveForward(state)) {
                 actions.add(new Action("GO"));
             }
             actions.add(new Action("TURN_LEFT"));
@@ -64,38 +56,60 @@ class Environment {
     }
 
     public State getNextState(State state, Action action) {
-        // TODO: add missing actions
         String act = action.toString();
-        
+
         if (act.equals("TURN_ON")) {
-            return new State(true);
+            return new State(state.x, state.y, state.dir, true, false, state.dirtyCells);
         } else if (act.equals("TURN_OFF")) {
-            return new State(false);
-        } else {
-            throw new RuntimeException("Unknown or Unimplemented action " + act);
+            return new State(state.x, state.y, state.dir, false, true, state.dirtyCells);
+        } else if (act.equals("TURN_LEFT")) {
+            return new State(state.x, state.y, (state.dir + 3) % 4, true, false, state.dirtyCells);
+        } else if (act.equals("TURN_RIGHT")) {
+            return new State(state.x, state.y, (state.dir + 1) % 4, true, false, state.dirtyCells);
+        } else if (act.equals("SUCK")) {
+            Set<Position> nextDirtyCells = new HashSet<>(state.dirtyCells);
+            nextDirtyCells.remove(new Position(state.x, state.y));
+            return new State(state.x, state.y, state.dir, true, false, nextDirtyCells);
+        } else if (act.equals("GO")) {
+            int nx = state.x, ny = state.y;
+            if (state.dir == 0) ny++;
+            else if (state.dir == 1) nx++;
+            else if (state.dir == 2) ny--;
+            else if (state.dir == 3) nx--;
+            return new State(nx, ny, state.dir, true, false, state.dirtyCells);
         }
+        return state;
     }
 
     public double getCost(State state, Action action) {
-        // TODO: return correct cost of each action
-        if( action.toString().equals("TURN_OFF") && state.x != 0 || state.y != 0 && !state.dirtyCells.isEmpty()) {
-            return 100.0 + 50.0 * state.dirtyCells.size();
-        } else if (action.toString().equals("TURN_OFF") && (state.x == 0 && state.y == 0 && state.dirtyCells.isEmpty())) {
-            return 1.0 + 50.0 * state.dirtyCells.size();
-        } else if (action.toString().equals("SUCK") && !state.dirtyCells.contains(new Position(state.x, state.y))) {
-            return 5.0;
-        } else return 1.0;
+        String act = action.toString();
+        if (act.equals("TURN_OFF")) {
+            int d = state.dirtyCells.size();
+            return (state.x == home.x && state.y == home.y) ? (1.0 + 50.0 * d) : (100.0 + 50.0 * d);
+        } 
+        if (act.equals("SUCK")) {
+            return state.dirtyCells.contains(new Position(state.x, state.y)) ? 1.0 : 5.0;
+        }
+        return 1.0;
     }
 
     public boolean isGoalState(State state) {
-        // TODO: correctly implement the goal test
-        if (state.x == 0 && state.y == 0 && dirtyCells.isEmpty())
-            return !state.turnedOn;
-        return false;
+        return state.turnedOff;
     }
 
     public static long expectedNumberOfStates(int width, int height, int nbDirts) {
-        // TODO: return a reasonable upper bound on number of possible states
-        return (long)width * height * 8 * (long)Math.pow(2, nbDirts);
+        long nDirtConfigs = (long) Math.pow(2, nbDirts);
+        // Initial state (1) 
+        // + ON states (W * H * 4 * 2^D) 
+        // + Final OFF states at home (1 * 4 * 2^D)
+        return 1 + (long) width * height * 4 * nDirtConfigs + (4 * nDirtConfigs);
+    }
+
+    private boolean canMoveForward(State s) {
+        if (s.dir == 0) return s.y < height;
+        if (s.dir == 1) return s.x < width;
+        if (s.dir == 2) return s.y > 1;
+        if (s.dir == 3) return s.x > 1;
+        return false;
     }
 }
