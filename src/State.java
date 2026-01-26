@@ -1,3 +1,4 @@
+import java.util.Collections;
 import java.util.Objects;
 import java.util.Set;
 
@@ -7,17 +8,15 @@ class State {
     public int y;
     public int dir;
     public Set<Position> dirtyCells;
-
-    // Only information that can change over time should be kept here.
     public final boolean turnedOn;
 
-    public State(boolean turnedOn) {
+    public State(int x, int y, int dir, boolean turnedOn, Set<Position> dirtyCells) {
         // TODO: add other attributes that store necessary information about a state of the environment
         this.turnedOn = turnedOn;
         this.x = x;
         this.y = y;
         this.dir = dir;
-        this.dirtyCells = dirtyCells;
+        this.dirtyCells = Collections.unmodifiableSet(dirtyCells);
     }
 
     @Override
@@ -43,6 +42,8 @@ class State {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         State state = (State) o;
-        return turnedOn == state.turnedOn;
+        return x == state.x && y == state.y && dir == state.dir
+               && Objects.equals(dirtyCells, state.dirtyCells) 
+               && turnedOn == state.turnedOn;
     }
 }

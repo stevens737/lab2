@@ -3,9 +3,11 @@ import java.util.*;
 class Environment {
     // TODO: add other attributes that store necessary information about the environment
     // Information that is independent of the state of the environment should be here.
-    private int width;
-    private int height;
-    private List<Position> dirtyCells;
+    private final int width;
+    private final int height;
+    private final Position home;
+    private final Set<Position> dirtyCells;
+    private final int initDir;
     
     public Environment(int width, int height, int nbDirts) {
         this.width = width;
@@ -16,6 +18,10 @@ class Environment {
         // for example as shown here:
         
         // Generate all possible positions
+        Random rand = new Random();
+        this.home = new Position(rand.nextInt(width) + 1, rand.nextInt(height) + 1);
+        this.initDir = rand.nextInt(4);
+
         List<Position> allPositions = new ArrayList<>();
         for (int x = 1; x <= width; x++) {
             for (int y = 1; y <= height; y++) {
@@ -23,14 +29,9 @@ class Environment {
             }
         }
 
-        Random rand = new Random();
-        
-        // Randomly choose a home location
-        Position home = allPositions.get(rand.nextInt(allPositions.size()));
-
         // Randomly choose locations for dirt (sample without replacement)
         Collections.shuffle(allPositions);
-        this.dirtyCells = new ArrayList<>();
+        this.dirtyCells = new HashSet<>();
         for (int i = 0; i < nbDirts && i < allPositions.size(); i++) {
             this.dirtyCells.add(allPositions.get(i));
         }
@@ -38,7 +39,7 @@ class Environment {
 
     public State getInitialState() {
         // TODO: return the initial state of the environment
-        return new State(false);
+        return new State(home.x, home.y, initDir, false, dirtyCells);
     }
 
     public List<Action> getLegalActions(State state) {
@@ -50,7 +51,7 @@ class Environment {
             if (true) { // TODO: should be only possible when agent has returned home
                 actions.add(new Action("TURN_OFF"));
             }
-            if (true) { // TODO: should be only possible if there is dirt in the current position
+            if (state.dirtyCells.contains(new Position(state.x, state.y))) { // TODO: should be only possible if there is dirt in the current position
                 actions.add(new Action("SUCK"));
             }
             if (true) { // TODO: should be only possible when next position is inside the grid (avoid bumping in walls)
@@ -95,6 +96,6 @@ class Environment {
 
     public static long expectedNumberOfStates(int width, int height, int nbDirts) {
         // TODO: return a reasonable upper bound on number of possible states
-        return 2;
+        return (long)width * height * 8 * (long)Math.pow(2, nbDirts);
     }
 }
